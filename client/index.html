@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <title>GT Pay Now - Gaming Financial Platform</title>
+    <meta name="description" content="Comprehensive gaming financial platform for esports teams, players, and organizations. Manage payouts, contracts, analytics, and team treasury efficiently." />
+    
+    <!-- Performance & SEO Meta Tags -->
+    <meta name="theme-color" content="#8B5CF6" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="GT Pay Now - Gaming Financial Platform" />
+    <meta property="og:description" content="Comprehensive gaming financial platform for esports teams, players, and organizations." />
+    <meta property="og:site_name" content="GT Pay Now" />
+    
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GT Pay Now - Gaming Financial Platform" />
+    <meta name="twitter:description" content="Comprehensive gaming financial platform for esports teams, players, and organizations." />
+    
+    <!-- Preconnect to external domains for performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+    <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
+    
+    <!-- Optimized Font Loading with font-display: swap -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+    
+    <!-- Preload critical assets -->
+    <link rel="modulepreload" href="/src/main.tsx" />
+    
+    <!-- Resource Hints for better performance -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="format-detection" content="email=no" />
+    <meta name="format-detection" content="address=no" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    
+    <!-- Performance Monitoring Script -->
+    <script>
+      // Core Web Vitals monitoring
+      function sendToAnalytics(metric) {
+        // Replace with your analytics endpoint
+        console.log('Performance metric:', metric);
+        
+        // Example: Send to analytics service
+        if (window.gtag) {
+          gtag('event', metric.name, {
+            event_category: 'Web Vitals',
+            value: Math.round(metric.name === 'CLS' ? metric.value * 1000 : metric.value),
+            non_interaction: true,
+          });
+        }
+      }
+
+      // Enhanced performance monitoring with local fallback
+      function initializeWebVitals() {
+        if ('webVitals' in window) return;
+        
+        // Try to load web-vitals library with robust fallback
+        import('https://unpkg.com/web-vitals@3/dist/web-vitals.js')
+          .then(({ getCLS, getFID, getFCP, getLCP, getTTFB }) => {
+            getCLS(sendToAnalytics);
+            getFID(sendToAnalytics);
+            getFCP(sendToAnalytics);
+            getLCP(sendToAnalytics);
+            getTTFB(sendToAnalytics);
+            window.webVitals = true;
+          })
+          .catch(() => {
+            // Comprehensive local fallback implementation
+            console.log('Using local performance monitoring fallback');
+            
+            // Track FCP (First Contentful Paint)
+            const perfObserver = new PerformanceObserver((list) => {
+              for (const entry of list.getEntries()) {
+                if (entry.name === 'first-contentful-paint') {
+                  sendToAnalytics({ name: 'FCP', value: entry.startTime });
+                }
+                if (entry.name === 'first-paint') {
+                  sendToAnalytics({ name: 'FP', value: entry.startTime });
+                }
+              }
+            });
+            
+            try {
+              perfObserver.observe({ entryTypes: ['paint'] });
+            } catch (e) {
+              console.warn('Paint timing not supported');
+            }
+            
+            // Track LCP (Largest Contentful Paint)
+            const lcpObserver = new PerformanceObserver((list) => {
+              const entries = list.getEntries();
+              const lastEntry = entries[entries.length - 1];
+              sendToAnalytics({ name: 'LCP', value: lastEntry.startTime });
+            });
+            
+            try {
+              lcpObserver.observe({ entryTypes: ['largest-contentful-paint'] });
+            } catch (e) {
+              console.warn('LCP timing not supported');
+            }
+            
+            // Track CLS (Cumulative Layout Shift) - simplified version
+            let clsValue = 0;
+            const clsObserver = new PerformanceObserver((list) => {
+              for (const entry of list.getEntries()) {
+                if (!entry.hadRecentInput) {
+                  clsValue += entry.value;
+                }
+              }
+              sendToAnalytics({ name: 'CLS', value: clsValue });
+            });
+            
+            try {
+              clsObserver.observe({ entryTypes: ['layout-shift'] });
+            } catch (e) {
+              console.warn('CLS timing not supported');
+            }
+            
+            // Track FID (First Input Delay)
+            let fidReported = false;
+            const trackFID = (event) => {
+              if (fidReported) return;
+              const eventTime = event.timeStamp;
+              const startTime = performance.now();
+              
+              requestIdleCallback(() => {
+                const processingTime = performance.now() - startTime;
+                sendToAnalytics({ name: 'FID', value: processingTime });
+                fidReported = true;
+                
+                // Clean up listeners
+                ['keydown', 'click', 'mousedown', 'touchstart'].forEach(type => {
+                  document.removeEventListener(type, trackFID, { passive: true });
+                });
+              });
+            };
+            
+            // Listen for first input
+            ['keydown', 'click', 'mousedown', 'touchstart'].forEach(type => {
+              document.addEventListener(type, trackFID, { passive: true });
+            });
+            
+            // Track navigation timing
+            window.addEventListener('load', () => {
+              const navigation = performance.getEntriesByType('navigation')[0];
+              if (navigation) {
+                sendToAnalytics({ name: 'TTFB', value: navigation.responseStart - navigation.requestStart });
+                sendToAnalytics({ name: 'DOMContentLoaded', value: navigation.domContentLoadedEventEnd - navigation.fetchStart });
+                sendToAnalytics({ name: 'LoadComplete', value: navigation.loadEventEnd - navigation.fetchStart });
+              }
+            });
+            
+            window.webVitals = 'fallback';
+          });
+      }
+      
+      // Initialize performance monitoring when page loads
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeWebVitals);
+      } else {
+        initializeWebVitals();
+      }
+    </script>
+    
+    <!-- Replit development banner (only in development) -->
+    <script>
+      if (location.hostname === 'localhost' || location.hostname.includes('replit')) {
+        const script = document.createElement('script');
+        script.src = 'https://replit.com/public/js/replit-dev-banner.js';
+        script.async = true;
+        document.head.appendChild(script);
+      }
+    </script>
+  </body>
+</html>
